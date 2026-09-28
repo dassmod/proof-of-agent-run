@@ -37,9 +37,10 @@ def replay_step(step: dict) -> dict:
         step: One step of a run, as recorded.
 
     Returns:
-        A verdict carrying the step's index and name, a status of "skipped",
-        "unknown_guard", "match" or "divergence", and for the last two the
-        recorded and re-derived values so the caller can see the conflict.
+        A verdict carrying the step's index and name, and a status:
+        "skipped", "unknown_guard", "signature_mismatch", "wrong_type",
+        "match" or "divergence". The last two also carry the recorded and
+        re-derived values so the caller can see the conflict.
     """
     # Not every step is checkable, and the trace declares which is which
     # rather than the engine guessing. A model's decision cannot be re-run,
@@ -73,10 +74,26 @@ def replay_step(step: dict) -> dict:
             "status": "signature_mismatch",
         }
 
-    # The trace's inputs are unpacked into the guard's parameters, so the
-    # format is bound to the function signature: these keys are parameter
-    # names, not free-form labels. That constraint belongs in the spec.
-    rederived = guard(**step["inputs"])
+    # The gate above only checks that the recorded keys fit the guard's
+    # parameter names; it never looks at what those keys hold. A wrong-typed
+    # recorded value (a path that is an int, say) passes it clean and raises
+    # inside the guard's own body instead. The trace wrote that value, so a
+    # perfectly written engine hits this too: it is a limit, not a defect,
+    # and it gets a status rather than a crash.
+    #
+    # Narrowed to TypeError on purpose, not a bare except. A bare except
+    # would also catch a real bug inside the guard itself (a NameError from
+    # a typo, say) and report it as "wrong_type", hiding a defect in this
+    # repo's own code behind a status that blames the trace instead.
+    try:
+        rederived = guard(**step["inputs"])
+    except TypeError:
+        return {
+            "index": step["index"],
+            "name": step["name"],
+            "status": "wrong_type",
+        }
+
     recorded = step["outputs"]["decision"]
 
     # Plain == is enough only because guards return short strings today. The
