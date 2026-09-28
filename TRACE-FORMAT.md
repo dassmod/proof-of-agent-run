@@ -81,6 +81,9 @@ word destroys the only signal clause 2 has to work with:
   this engine does not have. The engine's own gap.
 - `signature_mismatch` — the engine has the guard and cannot call it: the
   recorded `inputs` keys do not fit the guard's parameters.
+- `wrong_type` — the recorded keys fit the guard's parameters, so the call
+  is made, and the recorded value's type breaks the guard's own body. The
+  trace wrote that value, so a perfectly written engine hits this too.
 
 **Why `signature_mismatch` accuses nobody.** Three causes produce the same
 signal, and from where the engine sits they are indistinguishable: the
@@ -94,24 +97,37 @@ the engine cannot check erases the report for every step it could have.
 The engine's failure to speak about one step must not become a failure to
 speak about the others.
 
-**This rule is currently unmet by the engine described here.** A recorded
+**This rule is now met, with one approximation left open.** A recorded
 value of the wrong type passes the signature gate, because `bind` compares
 the keys of `inputs` against the guard's parameter names and never looks at
 what those keys hold. The guard then runs, and the wrong type raises
-`TypeError` inside the guard's own body. Neither `replay_step` nor
-`replay_trace` wraps that call in a `try`, so the exception leaves both
-functions. `results` is local to `replay_trace` and a raising function
-returns nothing, so the verdicts already computed are discarded, every step
-after the failing one is never checked at all, and the caller receives a
-traceback where the report should be.
+`TypeError` inside the guard's own body. `replay_step` wraps that one call,
+`guard(**step["inputs"])`, in `try/except TypeError` and returns `wrong_type`
+rather than letting the exception escape. The verdicts already computed for
+earlier steps survive, and the steps after the failing one are still
+checked.
 
-**And the fix must not swallow more than it means to.** Wrapping the guard
-call in `try/except TypeError` would also catch a `TypeError` raised inside
-a guard's body, which is a real bug in this repo's own code, and would
-relabel that bug as "I could not check". That is the same conflation as
-writing `deny`, one layer over: a defect in the engine wearing the
-vocabulary of a limit of the engine. The check belongs at the door, before
-the body runs.
+**The narrowing was tested by breaking the engine on purpose, not reasoned
+about.** A bare `except:` around the same call was tried first, live, with a
+`NameError` from an unrelated typo planted inside the guard's own body. It
+caught the `NameError` too and relabeled that defect `wrong_type` for every
+run in the fixture set, honest ones included. Narrowing to `except
+TypeError` was the fix, and re-running the same broken guard confirmed the
+`NameError` now escapes uncaught, which is correct: it is a defect, not a
+limit, so it gets a traceback.
+
+**What is still an approximation, not a full solution.** `except TypeError`
+cannot tell "this recorded value's type broke the guard" from "this guard's
+body has an unrelated bug that happens to also raise `TypeError`." Both
+report `wrong_type` today, the second one wrongly, since it would be a
+defect wearing a limit's vocabulary, the exact conflation this clause exists
+to name. `check_write_path` has no code path that raises `TypeError` for any
+reason other than a bad recorded value, so the conflation is not reachable
+today. It becomes reachable the day a guard's body gains a second, unrelated
+`TypeError`. The check belonging "at the door, before the body runs" would
+close it for good: check the recorded value's type against the guard's own
+type hints before calling it, rather than catching what the call throws.
+Left open rather than built, because no guard here has needed it yet.
 
 ## Clause 4 · No aggregate verdict
 

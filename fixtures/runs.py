@@ -9,9 +9,10 @@ guard to its repair, reporting a match today and a divergence the day the
 path stops being canonicalized. RENAMED_INPUT_RUN records its argument
 under a key the guard has no parameter for, so the engine cannot call the
 guard at all and reports signature_mismatch. BAD_TYPE_RUN records a path
-that is not a string at all, so it demonstrates the one rule this engine
-still breaks: it passes the signature gate, raises inside the guard's own
-body, and destroys the report for the entire run.
+that is not a string at all: it passes the signature gate and raises inside
+the guard's own body, and is the fixture for the rule TRACE-FORMAT.md
+clause 3 states, and this engine used to break, and now reports
+wrong_type instead of crashing.
 
 That fourth run carries a forgery underneath the mismatch, on purpose: its
 recorded decision is a lie the guard would have caught. The report still
@@ -199,10 +200,10 @@ BAD_TYPE_RUN = {
             # runs behind it print nothing at all.
             #
             # This is the fixture for TRACE-FORMAT.md clause 3's "a crash
-            # is not a verdict", which that document states as a rule the
-            # engine described there does not meet. It is the only run
-            # here that produces no verdicts, and it stays until the
-            # containment lands and gives this case a status of its own.
+            # is not a verdict." The containment landed: replay_step wraps
+            # this call in try/except TypeError and reports "wrong_type"
+            # instead of crashing. Left in place because it is the only
+            # fixture that exercises that except clause at all.
             "inputs": {"path": 5},
             # Never read. The crash happens one line before the
             # comparison, so this run cannot report divergence however
