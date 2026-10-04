@@ -38,6 +38,12 @@ The format chose executable over stable. A guard's parameter names are
 therefore public interface, and renaming one is a breaking change to the
 format itself, not a local edit.
 
+**Which key is compared is the engine's call, not the trace's.** The
+engine's table maps each name to the function and to the key in `outputs`
+that holds its answer. If the trace chose the key, a forger could point the
+comparison at a field that matches and leave the lying field unread. The
+table is written by whoever verifies; the trace never gets a vote.
+
 ## Clause 2 · `kind` is declared per step, and that is a hole
 
 Each step declares `kind`, and the engine does not infer it. Today only
@@ -45,11 +51,17 @@ Each step declares `kind`, and the engine does not infer it. Today only
 
 **Open.** `kind` is written by the party under suspicion. An agent that
 marks every step non-deterministic replays perfectly clean and has said
-nothing at all. Two candidate answers are recorded in `fixtures/runs.py`:
+nothing at all. Two candidate answers:
 bind `kind` to membership in `GUARDS` so the trace stops getting a vote, or
 report coverage so a fully skipped run cannot read as a clean one. Until
 one is chosen, a clean replay of a mostly-skipped trace means very little,
 and this document says so rather than letting the silence flatter the run.
+
+**Also open.** Two different things keep a step out of replay. A model
+decision is out because it is unpredictable. A write is out because it
+changes the world, so replaying it would perform the action again. Both are
+`"nondeterministic"` today. The format has to either justify that or split
+them.
 
 ## Clause 3 · Three outcomes, and the third is not a failure of the run
 
