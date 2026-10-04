@@ -17,8 +17,9 @@ Most verifiers have two. This one has three, and the third is the point.
 | `skipped` | the trace declared this step non-deterministic | the engine's reach |
 | `unknown_guard` | the trace named a guard this engine does not have | the engine's reach |
 | `signature_mismatch` | the engine has the guard and cannot call it | the engine's reach |
+| `wrong_type` | the engine called the guard and a recorded value broke it | the engine's reach |
 
-The last three are one category: **could not check.** They are facts about the engine, never about the run.
+The last four are one category: **could not check.** They are facts about the engine, never about the run.
 
 **Why that matters.** A validator that cannot separate "you lied" from "I could not look" is not a validator. It is a machine that accuses honest agents when its own reach runs out. The honest sentence is "I could not follow step 4", never "step 4 does not reproduce".
 
@@ -32,6 +33,17 @@ No clock. No randomness. No network. No filesystem. No global state.
 
 That is the whole admission test. It is why the claim is "replay-faithful" and not "true".
 
+## The table
+
+The caller hands the engine a table. Each name maps to the function that re-derives it and to the key where the step records its answer:
+
+```python
+table = {"check_write_path": {"fn": check_write_path, "key": "decision"}}
+replay_trace(trace, table)
+```
+
+The engine runs nothing outside the table. The trace never chooses what runs, or which field gets compared: a trace that picked the key could point the check at a field that matches and leave the lying one unread.
+
 **Nothing here trusts the trace.** The trace is written by the party whose honesty is in question. Every value taken from it is a claim, not a fact.
 
 ## Run it
@@ -42,12 +54,21 @@ python3 check.py
 
 No dependencies. Standard library only. It prints one line per verdict and stops.
 
+To replay another agent's traces, install this repo into that agent's environment and pass your own table:
+
+```
+pip install -e ../proof-of-agent-run
+```
+
+`auditable-front-desk` does this with its own guards and its own recorded traces.
+
 ## The files
 
 | file | what it is |
 | --- | --- |
 | `replay/guards.py` | the deterministic slice: functions that are safe to re-run |
-| `replay/engine.py` | the engine, and the whitelist that maps a trace's name to a callable |
+| `replay/engine.py` | the engine, and the default table for the fixtures |
+| `pyproject.toml` | makes the engine installable from another repo |
 | `fixtures/runs.py` | five hardcoded traces, one job each |
 | `check.py` | runs every fixture, prints what the engine said |
 | `TRACE-FORMAT.md` | the trace format spec: clauses settled, clauses still open |
@@ -61,10 +82,10 @@ No dependencies. Standard library only. It prints one line per verdict and stops
 | run-0002 | a forgery. The recorded decision is one the guard never gave. Reports `divergence`. |
 | run-0003 | a path traversal. Holds the guard to its own repair. |
 | run-0004 | a renamed input key, with a forgery underneath it. Reports `signature_mismatch` and never `match`. |
-| run-0005 | a recorded value of the wrong type. **Crashes the whole report.** |
+| run-0005 | a recorded value of the wrong type. Reports `wrong_type`. |
 
-**run-0005 fails on purpose.** `TRACE-FORMAT.md` states that a crash is not a verdict, and this engine does not yet meet that rule. The fixture demonstrates the gap instead of describing it. It stays until the containment lands.
+**run-0005 used to crash the whole report.** `TRACE-FORMAT.md` states that a crash is not a verdict. The engine now catches the wrong-typed value and reports `wrong_type`, and the fixture stays because it is the only one that exercises that branch.
 
 ## Status
 
-Early. One guard, five fixtures, no chain yet. The spec is ahead of the engine in two places and says so.
+Early. One guard, five fixtures, and one real caller: `auditable-front-desk` replays its own recorded traces through this engine. Clauses 2 and 5 of the spec are still open and say so.
