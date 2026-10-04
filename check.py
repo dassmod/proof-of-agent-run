@@ -13,7 +13,7 @@ from fixtures.runs import (
     TRAVERSAL_RUN,
     BAD_TYPE_RUN
 )
-from replay.engine import replay_trace
+from replay.engine import GUARDS, replay_trace
 
 
 RUNS = (HONEST_RUN, TAMPERED_RUN, TRAVERSAL_RUN, RENAMED_INPUT_RUN, BAD_TYPE_RUN)
@@ -22,7 +22,7 @@ RUNS = (HONEST_RUN, TAMPERED_RUN, TRAVERSAL_RUN, RENAMED_INPUT_RUN, BAD_TYPE_RUN
 for trace in RUNS:
     print(trace["run_id"])
 
-    for verdict in replay_trace(trace):
+    for verdict in replay_trace(trace, GUARDS):
         # recorded and rederived exist only on match and divergence. On a
         # skipped or unknown_guard verdict their absence is the correct
         # state, not a missing field, so they are asked for rather than
