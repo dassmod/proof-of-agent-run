@@ -1,6 +1,6 @@
 # Proof-of-Agent-Run
 
-**What it is.** A replay engine for AI agent runs. It reads a recorded run and re-derives the steps a machine can re-derive.
+**What it is.** A replay engine for AI agent runs. It reads a recorded run and re-derives the steps a machine can re-derive. It is the engine under [auditable-front-desk](https://github.com/dassmod/auditable-front-desk), which replays every booking it records through this repo.
 
 **The question it answers.** Did this record tell the truth about the steps that can be checked?
 
@@ -86,6 +86,10 @@ pip install -e ../proof-of-agent-run
 
 **run-0005 used to crash the whole report.** `TRACE-FORMAT.md` states that a crash is not a verdict. The engine now catches the wrong-typed value and reports `wrong_type`, and the fixture stays because it is the only one that exercises that branch.
 
-## Status
+## Where it is used
 
-Early. One guard, five fixtures, and one real caller: `auditable-front-desk` replays its own recorded traces through this engine. Clauses 2 and 5 of the spec are still open and say so.
+[auditable-front-desk](https://github.com/dassmod/auditable-front-desk) replays its own recorded traces through this engine, with its own table of guards. In this repo, the fixtures exercise one guard across five cases, one per outcome the engine can report. Clauses 2 and 5 of `TRACE-FORMAT.md` are still open and say so.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
