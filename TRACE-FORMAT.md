@@ -141,6 +141,14 @@ close it for good: check the recorded value's type against the guard's own
 type hints before calling it, rather than catching what the call throws.
 Left open rather than built, because no guard here has needed it yet.
 
+**One case where the rule is still broken.** `replay_step` reads `kind`,
+`name`, `index`, `inputs`, `outputs` and the answer key the table names, all
+with plain indexing. A step that lacks one of them raises `KeyError`, and
+that ends the replay of the whole run, exactly as the wrong-typed value used
+to. It is a limit and not a defect: a perfectly written engine still meets a
+trace that leaves a field out. So it owes a status, and it has none yet.
+`tests/test_engine.py` states the rule and marks it as an expected failure.
+
 ## Clause 4 · No aggregate verdict
 
 `replay_trace` returns one verdict per step, in the run's own order, and
