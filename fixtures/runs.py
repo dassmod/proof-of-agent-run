@@ -149,3 +149,19 @@ BAD_TYPE_RUN = {
         },
     ],
 }
+
+
+# What the engine has to say about each run, one status per step. check.py and
+# the tests compare against this table.
+#
+# It sits outside the traces on purpose. A trace is the record under
+# suspicion, so it does not get to carry its own verdict. This table belongs
+# to whoever checks, the same way the guard table does (TRACE-FORMAT.md,
+# clause 1).
+EXPECTED = {
+    "run-0001": ["skipped", "match"],
+    "run-0002": ["skipped", "divergence"],
+    "run-0003": ["skipped", "match"],
+    "run-0004": ["skipped", "signature_mismatch"],
+    "run-0005": ["skipped", "wrong_type"],
+}
