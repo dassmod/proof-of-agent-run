@@ -1,0 +1,2 @@
+# The engine itself needs nothing. This is only the test runner.
+pytest==9.2.0

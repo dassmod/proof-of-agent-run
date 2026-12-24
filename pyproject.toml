@@ -9,3 +9,8 @@ description = "A replay engine for AI agent runs."
 
 [tool.setuptools]
 packages = ["replay"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# lets the tests import replay, fixtures and check from the repository root
+pythonpath = ["."]
